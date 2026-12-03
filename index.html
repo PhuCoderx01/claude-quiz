@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Claude Quiz</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --correct-bg: rgba(16, 185, 129, 0.18);
+      --correct-border: #10b981;
+      --wrong-bg: rgba(239, 68, 68, 0.18);
+      --wrong-border: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom) 16px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 0 10px;
+      gap: 8px;
+    }
+    .badge {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 9px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+    .progress-bar {
+      height: 6px;
+      background: var(--card);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 20px;
+    }
+    .question-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      font-size: 15.5px;
+      line-height: 1.55;
+      font-weight: 500;
+    }
+    .q-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      padding: 14px 16px;
+      border-radius: 14px;
+      font-size: 14.5px;
+      line-height: 1.45;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .option-btn:active { transform: scale(0.99); }
+    .option-btn.correct {
+      background: var(--correct-bg);
+      border-color: var(--correct-border);
+      color: #a7f3d0;
+    }
+    .option-btn.wrong {
+      background: var(--wrong-bg);
+      border-color: var(--wrong-border);
+      color: #fecaca;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 8px;
+    }
+    .nav-btn {
+      flex: 1;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-btn.primary {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+    .nav-btn:disabled { opacity: 0.4; }
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      background: var(--card);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="badge" id="counter">Câu 1 / 18</div>
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="badge" id="shuffleBtn" style="color:var(--accent); cursor:pointer;">Xáo trộn</button>
+      <button type="button" class="badge" id="resetBtn" style="color:var(--muted); cursor:pointer;">Reset</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-mode="all">Tất cả (18)</button>
+    <button type="button" class="tab-btn" data-mode="missed" id="missedTab">Hay sai (0)</button>
+  </div>
+
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+  <main id="app"></main>
+
+  <script>
+    const QUESTIONS = [
+      {
+        id: 1,
+        q: "You are designing a Claude application that maintains user sessions across multi-turn conversations. The product team has asked how the application will handle session lifecycle: when sessions should expire, how state is reset, and how the application avoids carrying stale context into new conversations. How would you design session lifecycle?",
+        options: [
+          { text: "Define explicit session expiration rules, state reset triggers, and rules for starting fresh sessions so stale context does not leak into new conversations.", correct: true },
+          { text: "Define a single short session timeout that applies across all conversations and treat the timeout as the application's complete session lifecycle mechanism.", correct: false },
+          { text: "Define explicit session expiration rules but rely on users to start new conversations when they want fresh context, with no automatic reset triggers in the application.", correct: false },
+          { text: "Define state reset triggers tied to specific application events but apply them across all sessions globally, with no per-session expiration rules.", correct: false }
+        ]
+      },
+      {
+        id: 2,
+        q: "The product team has asked you to choose a Claude model for a new feature. The team has provided functional requirements but has not specified performance, cost, or quality targets. The team's product manager says, \"Use whatever model gives us the best results.\" How would you respond?",
+        options: [
+          { text: "Ask the product team to specify quality, latency, and cost targets, then select the model whose tradeoffs best fit those targets.", correct: true },
+          { text: "Choose the largest, highest-capability Claude model, on the grounds that \"best results\" is most likely to mean highest quality.", correct: false },
+          { text: "Run every Claude model on a representative sample and pick whichever scores best on a generic benchmark.", correct: false },
+          { text: "Choose a mid-tier model and ship the feature, because mid-tier models work for most use cases without specified targets.", correct: false }
+        ]
+      },
+      {
+        id: 3,
+        q: "Your Claude application is deployed to development, staging, and production environments. Each environment uses a different model version, different prompt versions, and different plugin dependencies, but the configuration is currently scattered across environment variables, hardcoded values, and undocumented setup scripts. How would you manage the configuration?",
+        options: [
+          { text: "Consolidate the configuration into a version-controlled system documenting model version pinning, prompt versioning, and plugin dependencies for each environment.", correct: true },
+          { text: "Standardize all environments to use the same configuration values to eliminate the differences between development, staging, and production.", correct: false },
+          { text: "Move all configuration into hardcoded application code to reduce reliance on external configuration sources that are difficult to track over time.", correct: false },
+          { text: "Use the latest available model version everywhere and stop pinning model versions, on the grounds that pinning adds maintenance overhead the team should aim to reduce.", correct: false }
+        ]
+      },
+      {
+        id: 4,
+        q: "A teammate has asked you to explain when a Skill would be the right choice over an MCP server. The teammate is unsure how the two differ in practice when both can be reused across teams. How would you explain the distinction?",
+        options: [
+          { text: "A Skill bundles prompts, scripts, and data into a package the model loads as a unit while an MCP server exposes resources, tools, and prompts through a standard client interface.", correct: true },
+          { text: "A Skill is the older mechanism and an MCP server is the newer one, so the team should prefer an MCP server for any reusable capability that the team builds going forward.", correct: false },
+          { text: "A Skill is preferable for cross-team reuse because it loads more efficiently than an MCP server during normal operation in the team's typical multi-team workloads.", correct: false },
+          { text: "A Skill and an MCP server are equivalent extension mechanisms that the team can use interchangeably for any reusable capability that needs to be accessible across teams.", correct: false }
+        ]
+      },
+      {
+        id: 5,
+        q: "Your Claude application has multi-step workflows where each step's output is needed only briefly before the agent moves on. The cumulative tool output is filling the context window with content that is no longer relevant. How would you handle the accumulating tool output?",
+        options: [
+          { text: "Apply tool output pruning to remove tool outputs that are no longer needed by later steps in the workflow.", correct: true },
+          { text: "Switch to a smaller Claude model that processes context more efficiently and treat any quality loss as a tradeoff for the cost reduction.", correct: false },
+          { text: "Keep every tool output in the context indefinitely so the agent has the full record of every step it has executed during the workflow.", correct: false },
+          { text: "Apply prompt caching to the accumulated tool outputs so the application does not re-pay for the older content on each subsequent step.", correct: false }
+        ]
+      },
+      {
+        id: 6,
+        q: "Your team's Claude application has been in production for a year, and the team has decided to formalize its testing strategy. Currently, the team writes ad-hoc tests for individual features but has no overall testing approach. What testing approach would you formalize?",
+        options: [
+          { text: "Define unit tests for individual functions, integration tests for the Claude integration, and end-to-end tests for critical user flows, applied consistently across the codebase.", correct: true },
+          { text: "Continue writing ad-hoc tests as features ship and introduce a peer review step to ensure each test adequately covers the feature being released.", correct: false },
+          { text: "Adopt a test-driven development practice where unit tests are written before each feature is implemented and must pass before code is merged.", correct: false },
+          { text: "Define a single testing approach that uses end-to-end tests and apply it consistently across all new features as they are added to the codebase.", correct: false }
+        ]
+      },
+      {
+        id: 7,
+        q: "Your team is preparing to roll out a configuration change that updates several prompt versions across a Claude application used by multiple downstream systems. The change has already been tested in staging, but the team has not assessed how the prompt change will affect each downstream system that depends on the application's output. What would you do before rolling out the change?",
+        options: [
+          { text: "Assess the configuration impact on each downstream system before rolling out, and coordinate with downstream system owners as needed.", correct: true },
+          { text: "Limit the rollout to systems that were explicitly included in staging testing, and defer all other downstream systems until a later release cycle.", correct: false },
+          { text: "Notify downstream system owners that a change is coming and schedule the rollout for the following week, without conducting a formal impact assessment.", correct: false },
+          { text: "Document the prompt version changes in the application changelog and proceed with the rollout, treating the staging test results as sufficient evidence of impact across all downstream systems.", correct: false }
+        ]
+      },
+      {
+        id: 8,
+        q: "You are setting up the configuration management approach for a new Claude Code project. Your team will use CLAUDE.md files and settings.json files to control behavior, and you want to make sure changes are tracked and reviewable. The configuration management approach would...",
+        options: [
+          { text: "Version-control CLAUDE.md and settings.json files alongside the project's source code, with changes reviewed through standard pull request workflows the team applies.", correct: true },
+          { text: "Version-control CLAUDE.md alongside the project's source code and settings.json files in a separate repository from the project's source code.", correct: false },
+          { text: "Version-control CLAUDE.md and settings.json files in a separate repository from the project's source code, so configuration evolves independently from the application code over time.", correct: false },
+          { text: "Duplicate CLAUDE.md and settings.json files in multiple repositories to provide redundancy, on the grounds that a single source of truth is risky for project configuration.", correct: false }
+        ]
+      },
+      {
+        id: 9,
+        q: "You are setting up a Claude application that will run a mix of multi-turn conversations and one-off requests. You want to use caching techniques to reduce token costs where they apply. A teammate suggests caching the model's output as well, so the application does not have to make duplicate Claude calls when similar queries arrive. You would apply prompt caching to...",
+        options: [
+          { text: "The static portions of prompts that are repeated across requests, such as system prompts, instructions, or shared context.", correct: true },
+          { text: "Nothing, because prompt caching does not affect cost in any application that mixes multiturn conversations and one-off requests in a single deployment.", correct: false },
+          { text: "Only the user's input portion of each request because user input is the part of the prompt that varies the most across the application's normal operation.", correct: false },
+          { text: "The model's output, treating the response from each request as cacheable content the application can return on similar future queries.", correct: false }
+        ]
+      },
+      {
+        id: 10,
+        q: "The team is debating whether to build a new capability as a custom tool or to use an existing built-in tool that nearly covers the use case but lacks one specific feature. How would you decide?",
+        options: [
+          { text: "Evaluate whether the missing feature can be addressed by extending the built-in tool or warrants a custom tool, then choose accordingly.", correct: true },
+          { text: "Identify whether the team has previously built similar custom tools and use those precedents to determine which approach is more consistent with the existing codebase.", correct: false },
+          { text: "Examine the custom tool option by scoping the implementation effort and determining whether the additional flexibility justifies the development and maintenance cost.", correct: false },
+          { text: "Review the built-in tool's documentation and assess whether its existing capabilities are sufficient to cover the use case without any modification or extension.", correct: false }
+        ]
+      },
+      {
+        id: 11,
+        q: "A teammate has asked how to extend Claude Code with a custom Skill that the team can invoke during sessions. The Skill consists of a set of instructions and a few support scripts the team wants Claude to be able to call when the Skill is loaded. Where is the right place to define the Skill?",
+        options: [
+          { text: "Define the Skill in a Skills directory recognized by Claude Code, where Claude can discover and load it during sessions for the team's repositories.", correct: true },
+          { text: "Define the Skill as a long inline instruction at the top of every CLAUDE.md file in the team's repositories so Claude has access to it on every session.", correct: false },
+          { text: "Define the Skill inside the application's source code as a regular library module and call it from the application code instead of from Claude Code.", correct: false },
+          { text: "Define the Skill in a personal scratch directory on each developer's machine and load it manually before each Claude Code session that needs it.", correct: false }
+        ]
+      },
+      {
+        id: 12,
+        q: "Your Claude application has been running for several conversation turns, and you notice the model occasionally references information that was discussed many turns ago but is no longer relevant. You suspect context drift is causing the model to weight stale content too heavily. How would you address the drift?",
+        options: [
+          { text: "Apply compaction to summarize older portions of the conversation so the gist remains while the specifics carry less weight.", correct: true },
+          { text: "Truncate the conversation so the model sees only the most recent turn during each subsequent response.", correct: false },
+          { text: "Reset the conversation after every turn so the model loses all prior turns when generating a response.", correct: false },
+          { text: "Increase the context window size so all turns of the conversation remain visible to the model in full detail.", correct: false }
+        ]
+      },
+      {
+        id: 13,
+        q: "A teammate has submitted a pull request that adds a Claude-powered feature to your service. The code works, but the prompt and model selection are hard-coded inline, error handling is missing, and there are no tests for the integration. What would you request during code review?",
+        options: [
+          { text: "Request changes that move prompt and model configuration to a configurable location, add error handling for Claude API failures, and add tests for the integration.", correct: true },
+          { text: "Approve the pull request and add the missing pieces yourself in a follow-up commit so the teammate can move on to other work immediately.", correct: false },
+          { text: "Request changes that move prompt and model configuration to a configurable location and add tests, treating the missing error handling as a follow-up release item.", correct: false },
+          { text: "Approve the pull request as-is, on the grounds that the feature works in the happy path and the missing pieces can be added in follow-up commits.", correct: false }
+        ]
+      },
+      {
+        id: 14,
+        q: "Your team is integrating Claude into an existing REST API service. The service handles concurrent requests, and you are deciding how to structure the Claude API calls within the existing async codebase. How would you structure the Claude calls?",
+        options: [
+          { text: "Use the Claude SDK's async client and structure Claude calls as awaitable operations alongside the rest of the service's async code.", correct: true },
+          { text: "Replace the existing async REST service with a synchronous service to match the call style of synchronous Claude SDK clients.", correct: false },
+          { text: "Make synchronous Claude API calls and block the async event loop until each call completes before processing the next request.", correct: false },
+          { text: "Run Claude API calls in a separate thread pool isolated from the rest of the service so the main event loop is not affected.", correct: false }
+        ]
+      },
+      {
+        id: 15,
+        q: "Your team's Claude agent has accumulated several customizations that bypass the SDK's defaults, including custom history management, retry logic, and error handling. A new team member has proposed reverting all the customizations to maintain the codebase more easily. The tech lead disagrees and says each customization was added for a reason. How would you advise the team?",
+        options: [
+          { text: "Decide on each customization individually based on its original reason and the SDK's current capabilities.", correct: true },
+          { text: "Keep all customizations, trusting that the tech lead's original reasoning is still valid.", correct: false },
+          { text: "Migrate the agent off the SDK and rebuild it with a custom loop.", correct: false },
+          { text: "Revert all customizations to the SDK's defaults to standardize the codebase.", correct: false }
+        ]
+      },
+      {
+        id: 16,
+        q: "The Claude application your team built has grown over six months, and the prompt-handling code has accumulated duplication and tangled control flow. The functionality is working, but new features are getting harder to add. How would you address this?",
+        options: [
+          { text: "Plan a refactoring pass to consolidate duplicated logic, separate concerns, and simplify control flow before adding new features.", correct: true },
+          { text: "Refactor the prompt-handling code in small increments as part of each new feature ticket, treating the cleanup as a side effect of feature work.", correct: false },
+          { text: "Continue adding features and plan a refactoring pass after the next two release cycles when the team has more bandwidth for internal work.", correct: false },
+          { text: "Move all the prompt-handling code into a single large function to reduce the number of files developers have to navigate when reading the code.", correct: false }
+        ]
+      },
+      {
+        id: 17,
+        q: "Your Claude application's content policy specifies categories of content it should not produce under any circumstance. The application currently has no mechanism to enforce this policy, and content matching these categories is appearing in the application's output. How would you enforce the content policy?",
+        options: [
+          { text: "Add deterministic output filtering that checks responses against the content policy before they reach users.", correct: true },
+          { text: "Move enforcement to users by asking them to report content policy violations after the violating content has already reached them in the application's responses.", correct: false },
+          { text: "Remove the content policy entirely and let any output reach users during normal operation, accepting whatever content the application produces in response to incoming traffic.", correct: false },
+          { text: "Enhance the system prompt to contain explicit instructions for the categories to avoid, complete with examples of each category. Treat the strengthened prompt as the primary enforcement mechanism for the application's content policy across all responses.", correct: false }
+        ]
+      },
+      {
+        id: 18,
+        q: "Your Claude application uses tool calling to fetch patient data and generate summary reports. The flow occasionally fails because the model returns a tool_use block that references arguments not present in the schema, and your application code does not handle this case gracefully. How would you address this?",
+        options: [
+          { text: "Validate the tool_use block's arguments against the tool schema before dispatching the tool and handle invalid arguments as a recognized error path.", correct: true },
+          { text: "Stop using tool calling entirely and replace tools with prompted text generation that asks the model to describe what it would do.", correct: false },
+          { text: "Log invalid tool_use blocks when they occur and allow the tool dispatch to proceed, relying on the tool's own error handling to surface failures back to the application.", correct: false },
+          { text: "Retry the same request repeatedly until the model returns a valid tool_use block that matches the schema as expected.", correct: false }
+        ]
+      }
+    ];
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    let state = {
+      mode: "all",
+      order: QUESTIONS.map((_, i) => i),
+      index: 0,
+      answered: JSON.parse(localStorage.getItem("claude_quiz_answered") || "{}"),
+      missed: new Set(JSON.parse(localStorage.getItem("claude_quiz_missed") || "[]")),
+      shuffledOptions: {}
+    };
+
+    function saveState() {
+      localStorage.setItem("claude_quiz_missed", JSON.stringify([...state.missed]));
+      localStorage.setItem("claude_quiz_answered", JSON.stringify(state.answered));
+      document.getElementById("missedTab").textContent = `Hay sai (${state.missed.size})`;
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getOptionsFor(question) {
+      if (!state.shuffledOptions[question.id]) {
+        state.shuffledOptions[question.id] = shuffleArray(question.options);
+      }
+      return state.shuffledOptions[question.id];
+    }
+
+    function getActiveList() {
+      const base = state.order.map(i => QUESTIONS[i]);
+      if (state.mode === "missed") {
+        return base.filter(q => state.missed.has(q.id));
+      }
+      return base;
+    }
+
+    function render() {
+      saveState();
+      const list = getActiveList();
+      const app = document.getElementById("app");
+      const counter = document.getElementById("counter");
+      const progressFill = document.getElementById("progressFill");
+
+      if (list.length === 0) {
+        counter.textContent = "0 / 0";
+        progressFill.style.width = "100%";
+        app.innerHTML = `<div class="empty-state">Chưa có câu nào trong danh sách hay sai.<br><br>Bạn đang làm rất tốt!</div>`;
+        return;
+      }
+
+      if (state.index >= list.length) state.index = 0;
+      const item = list[state.index];
+      const opts = getOptionsFor(item);
+      const selectedText = state.answered[item.id];
+      const isAnswered = selectedText !== undefined;
+
+      counter.textContent = `Câu ${state.index + 1} / ${list.length}`;
+      progressFill.style.width = `${((state.index + 1) / list.length) * 100}%`;
+
+      app.innerHTML = `
+        <div class="question-box">
+          <div class="q-meta">
+            <span>Question #${item.id}</span>
+            <span>${state.missed.has(item.id) ? "★ Cần ôn kỹ" : ""}</span>
+          </div>
+          <div>${escapeHtml(item.q)}</div>
+        </div>
+        <div class="options">
+          ${opts.map((opt, idx) => {
+            let cls = "option-btn";
+            if (isAnswered) {
+              if (opt.correct) cls += " correct";
+              else if (opt.text === selectedText) cls += " wrong";
+            }
+            return `<button type="button" class="${cls}" data-idx="${idx}">${escapeHtml(opt.text)}</button>`;
+          }).join("")}
+        </div>
+        <div class="controls">
+          <button type="button" class="nav-btn" id="prevBtn" ${state.index === 0 ? "disabled" : ""}>← Trước</button>
+          <button type="button" class="nav-btn primary" id="nextBtn">${state.index === list.length - 1 ? "Quay lại đầu ↻" : "Tiếp theo →"}</button>
+        </div>
+      `;
+
+      document.querySelectorAll(".option-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.idx);
+          const chosen = opts[idx];
+          state.answered[item.id] = chosen.text;
+          if (!chosen.correct) {
+            state.missed.add(item.id);
+          } else {
+            state.missed.delete(item.id);
+          }
+          render();
+        });
+      });
+
+      document.getElementById("prevBtn").addEventListener("click", () => {
+        if (state.index > 0) {
+          state.index--;
+          render();
+        }
+      });
+
+      document.getElementById("nextBtn").addEventListener("click", () => {
+        state.index = (state.index + 1) % list.length;
+        render();
+      });
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.mode = btn.dataset.mode;
+        state.index = 0;
+        render();
+      });
+    });
+
+    document.getElementById("shuffleBtn").addEventListener("click", () => {
+      state.order = shuffleArray(state.order);
+      state.shuffledOptions = {};
+      state.index = 0;
+      render();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state.answered = {};
+      state.missed.clear();
+      state.shuffledOptions = {};
+      state.index = 0;
+      saveState();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
