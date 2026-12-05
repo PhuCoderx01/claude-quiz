@@ -173,7 +173,7 @@
 </head>
 <body>
   <header>
-    <div class="badge" id="counter">Câu 1 / 18</div>
+    <div class="badge" id="counter">Câu 1 / 27</div>
     <div style="display:flex; gap:8px;">
       <button type="button" class="badge" id="shuffleBtn" style="color:var(--accent); cursor:pointer;">Xáo trộn</button>
       <button type="button" class="badge" id="resetBtn" style="color:var(--muted); cursor:pointer;">Reset</button>
@@ -181,7 +181,7 @@
   </header>
 
   <div class="tabs">
-    <button type="button" class="tab-btn active" data-mode="all">Tất cả (18)</button>
+    <button type="button" class="tab-btn active" data-mode="all" id="allTab">Tất cả (27)</button>
     <button type="button" class="tab-btn" data-mode="missed" id="missedTab">Hay sai (0)</button>
   </div>
 
@@ -370,15 +370,105 @@
           { text: "Log invalid tool_use blocks when they occur and allow the tool dispatch to proceed, relying on the tool's own error handling to surface failures back to the application.", correct: false },
           { text: "Retry the same request repeatedly until the model returns a valid tool_use block that matches the schema as expected.", correct: false }
         ]
+      },
+      {
+        id: 19,
+        q: "You are designing a Claude application that processes user-submitted text. Some of that text could include sensitive information such as account numbers or passwords that the application should not send to Claude. How would you design the application?",
+        options: [
+          { text: "Define the application boundary explicitly, identify what content can leave the boundary for Claude, and add filtering or redaction at the boundary.", correct: true },
+          { text: "Add a prompt instruction in the system prompt specifying the categories of sensitive information Claude should disregard when processing user-submitted text.", correct: false },
+          { text: "Log all user-submitted text before it is sent to Claude and review the logs periodically to identify whether sensitive information is reaching the model.", correct: false },
+          { text: "Apply filtering at the boundary for the most commonly observed sensitive data patterns and expand coverage to additional patterns based on findings from production monitoring.", correct: false }
+        ]
+      },
+      {
+        id: 20,
+        q: "Your team is preparing a new Claude application for production, and the product team has asked for a cost projection. The team needs to estimate the cost based on expected request volume, average input length, and average output length. How would you build the projection?",
+        options: [
+          { text: "Build a cost model that combines expected request volume, average input tokens, average output tokens, the chosen model's pricing, and any caching benefits.", correct: true },
+          { text: "Build a cost model that combines expected request volume and average input tokens, treating output tokens as a small enough share of cost to leave out of the projection.", correct: false },
+          { text: "Build a cost model that uses the average per-request cost from a similar Claude application the team built last year, scaling that figure by expected request volume.", correct: false },
+          { text: "Build a cost model based on expected request volume and the chosen model's pricing, treating average input and output token counts as variables to be estimated post-launch.", correct: false }
+        ]
+      },
+      {
+        id: 21,
+        q: "You are configuring Claude Code for a new project. The team needs to set permissions, default model selections, and environment-specific behavior at the project level so the configuration is consistent across all developers working on the repository. The Claude Code mechanism you would use is...",
+        options: [
+          { text: "The settings.json file, scoped at the project level so the configuration applies consistently across developers and persists with the repository.", correct: true },
+          { text: "A system prompt embedded in every Claude Code conversation by each developer at the start of every session in the project.", correct: false },
+          { text: "A shared spreadsheet that lists configuration values for team members to reference and update by hand as the project evolves.", correct: false },
+          { text: "Environment variables that each developer sets on their own machine when working with Claude Code on the project.", correct: false }
+        ]
+      },
+      {
+        id: 22,
+        q: "You are designing a Claude application that will process customer support tickets in two stages: a triage stage that classifies tickets and a response stage that drafts replies. The team is debating whether to use a single Claude call that handles both stages or separate Claude calls for each stage. How would you structure the application?",
+        options: [
+          { text: "Use separate Claude calls for triage and response, because each stage has distinct inputs, outputs, and success criteria that benefit from focused prompts.", correct: true },
+          { text: "Use multiple Claude calls in parallel that each draft a complete ticket reply, then have a fourth Claude call select the best one to send to the customer.", correct: false },
+          { text: "Use a single Claude call for both stages, on the grounds that a single call is cheaper than multiple calls in any production Claude application setup.", correct: false },
+          { text: "Use a single Claude call for triage and then use a non-Claude rule-based system for response generation, on the grounds that rule-based systems are more reliable for drafting replies.", correct: false }
+        ]
+      },
+      {
+        id: 23,
+        q: "A teammate has asked you to explain why the team's Claude application is billed for output tokens at a different rate than input tokens. They had assumed the rate was the same for both. How would you explain the difference?",
+        options: [
+          { text: "Output tokens are typically billed at a higher rate than input tokens, and cost models for the application should reflect both rates separately.", correct: true },
+          { text: "Output tokens are typically billed at a lower rate than input tokens, because output tokens are cheaper to produce than input tokens are to process.", correct: false },
+          { text: "Output tokens are typically billed at the same rate as input tokens, and the apparent rate difference is a billing error to report to Anthropic.", correct: false },
+          { text: "Output tokens are not billed at all, because cost is determined entirely by the input tokens sent to the model on each request.", correct: false }
+        ]
+      },
+      {
+        id: 24,
+        q: "You are choosing a Claude model for a high-volume classification task. Each classification is straightforward, latency requirements are tight, and per-request cost matters at scale. Which model would you choose?",
+        options: [
+          { text: "A smaller, faster Claude model, because the task is straightforward and the workload prioritizes latency and per-request cost at scale.", correct: true },
+          { text: "The largest, highest-capability Claude model, to maximize quality on every classification the application produces during normal operation across all requests.", correct: false },
+          { text: "Multiple Claude models in series, where each request runs through more than one model and the application combines the outputs into a final classification.", correct: false },
+          { text: "A mid-tier Claude model selected by default, because mid-tier models balance quality and cost in a way the team can apply across most tasks.", correct: false }
+        ]
+      },
+      {
+        id: 25,
+        q: "Your Claude agent has access to a tool that retrieves customer records. A teammate has noticed that the agent occasionally calls the tool with arguments the schema does not declare, and the tool's downstream service returns an error each time. The teammate proposes loosening the schema so the tool accepts whatever arguments the model produces. How would you respond?",
+        options: [
+          { text: "Keep the schema strict, validate arguments before dispatching, and return a structured error so the agent can retry.", correct: true },
+          { text: "Loosen the schema as the teammate proposed so the downstream service receives every call the agent makes during normal operation.", correct: false },
+          { text: "Remove the schema entirely and rely on the downstream service to reject invalid calls, treating the downstream service as the team's primary enforcement layer.", correct: false },
+          { text: "Add a system prompt instruction telling the model to produce schema-conforming arguments, treating the prompt instruction as the primary mechanism for keeping the agent's tool calls valid.", correct: false }
+        ]
+      },
+      {
+        id: 26,
+        q: "You are setting up a Claude application that will run a mix of multi-turn conversations and one-off requests. You want to use caching techniques to reduce token costs where they apply. A teammate suggests caching the model's output as well, so the application does not have to make duplicate Claude calls when similar queries arrive. You would apply prompt caching to...",
+        options: [
+          { text: "The static portions of prompts that are repeated across requests, such as system prompts, instructions, or shared context.", correct: true },
+          { text: "Nothing, because prompt caching does not affect cost in any application that mixes multiturn conversations and one-off requests in a single deployment.", correct: false },
+          { text: "Only the user's input portion of each request because user input is the part of the prompt that varies the most across the application's normal operation.", correct: false },
+          { text: "The model's output, treating the response from each request as cacheable content the application can return on similar future queries.", correct: false }
+        ]
+      },
+      {
+        id: 27,
+        q: "You are setting up Claude Code for a new project repository. Your team has shared coding standards, preferred libraries, and project-specific context that every developer working on the repository should have available when they use Claude Code. How would you set this up?",
+        options: [
+          { text: "Initialize Claude Code in the repository and document the standards and project-specific context in a CLAUDE.md file at the repository root.", correct: true },
+          { text: "Configure Claude Code through environment variables that each developer sets on their own machine when they begin working in the repository.", correct: false },
+          { text: "Add the coding standards and project context to the repository's existing README file and direct developers to reference it when starting Claude Code sessions.", correct: false },
+          { text: "Document the standards in a separate wiki page maintained outside the repository so the documentation stays decoupled from the source code.", correct: false }
+        ]
       }
     ];
 
     function escapeHtml(str) {
       return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
     }
 
     let state = {
@@ -393,6 +483,7 @@
     function saveState() {
       localStorage.setItem("claude_quiz_missed", JSON.stringify([...state.missed]));
       localStorage.setItem("claude_quiz_answered", JSON.stringify(state.answered));
+      document.getElementById("allTab").textContent = `Tất cả (${QUESTIONS.length})`;
       document.getElementById("missedTab").textContent = `Hay sai (${state.missed.size})`;
     }
 
