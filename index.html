@@ -471,18 +471,29 @@
         .replace(/"/g, """);
     }
 
-    let state = {
+    function safeParseJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    const state = {
       mode: "all",
       order: QUESTIONS.map((_, i) => i),
       index: 0,
-      answered: JSON.parse(localStorage.getItem("claude_quiz_answered") || "{}"),
-      missed: new Set(JSON.parse(localStorage.getItem("claude_quiz_missed") || "[]")),
+      answered: safeParseJson("claude_quiz_answered", {}),
+      missed: new Set(safeParseJson("claude_quiz_missed", [])),
       shuffledOptions: {}
     };
 
     function saveState() {
-      localStorage.setItem("claude_quiz_missed", JSON.stringify([...state.missed]));
-      localStorage.setItem("claude_quiz_answered", JSON.stringify(state.answered));
+      try {
+        localStorage.setItem("claude_quiz_missed", JSON.stringify([...state.missed]));
+        localStorage.setItem("claude_quiz_answered", JSON.stringify(state.answered));
+      } catch (_) {}
       document.getElementById("allTab").textContent = `Tất cả (${QUESTIONS.length})`;
       document.getElementById("missedTab").textContent = `Hay sai (${state.missed.size})`;
     }
@@ -517,6 +528,8 @@
       const app = document.getElementById("app");
       const counter = document.getElementById("counter");
       const progressFill = document.getElementById("progressFill");
+
+      if (!app) return;
 
       if (list.length === 0) {
         counter.textContent = "0 / 0";
@@ -558,10 +571,11 @@
         </div>
       `;
 
-      document.querySelectorAll(".option-btn").forEach(btn => {
+      app.querySelectorAll(".option-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           const idx = Number(btn.dataset.idx);
           const chosen = opts[idx];
+          if (!chosen) return;
           state.answered[item.id] = chosen.text;
           if (!chosen.correct) {
             state.missed.add(item.id);
@@ -572,17 +586,22 @@
         });
       });
 
-      document.getElementById("prevBtn").addEventListener("click", () => {
-        if (state.index > 0) {
-          state.index--;
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      if (prevBtn) {
+        prevBtn.addEventListener("click", () => {
+          if (state.index > 0) {
+            state.index--;
+            render();
+          }
+        });
+      }
+      if (nextBtn) {
+        nextBtn.addEventListener("click", () => {
+          state.index = (state.index + 1) % list.length;
           render();
-        }
-      });
-
-      document.getElementById("nextBtn").addEventListener("click", () => {
-        state.index = (state.index + 1) % list.length;
-        render();
-      });
+        });
+      }
     }
 
     document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -611,7 +630,11 @@
       render();
     });
 
-    render();
+    try {
+      render();
+    } catch (err) {
+      document.getElementById("app").innerHTML = `<div class="empty-state">Lỗi hiển thị: ${escapeHtml(err.message)}</div>`;
+    }
   </script>
 </body>
 </html>
